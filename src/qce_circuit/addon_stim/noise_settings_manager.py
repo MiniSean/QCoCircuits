@@ -144,6 +144,7 @@ class NoiseSettings:
             "default_t2_echo": self.default_t2_echo,
             "default_assignment_error": self.default_assignment_error,
             "default_single_qubit_gate_error": self.default_single_qubit_gate_error,
+            "default_two_qubit_gate_error": self.default_two_qubit_gate_error,
             "individual_noise": {key.id: asdict(value) for key, value in self.individual_noise.items()},
             "pair_noise": {key.id: asdict(value) for key, value in self.pair_noise.items()},
             "operation_durations": asdict(self.operation_durations),
