@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Optional
-import openql as ql
+from qce_circuit.addon_openql._openql_compat import ql
 from qce_circuit.definitions import ROOT_DIR
 from qce_circuit.utilities.custom_exceptions import InvalidPointerException
 from qce_circuit.utilities.singleton_base import Singleton

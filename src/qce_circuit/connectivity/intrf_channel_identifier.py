@@ -3,9 +3,10 @@
 # For example:
 # Qubit identifier, Feedline identifier, Flux channel identifier, etc.
 # -------------------------------------------
+import inspect
 from abc import ABCMeta, abstractmethod, ABC
 from dataclasses import dataclass, field
-from typing import List, Dict
+from typing import Any, List, Dict
 from qce_circuit.utilities.custom_exceptions import (
     InterfaceMethodException,
     IsolatedGroupException,
@@ -68,6 +69,24 @@ class IQubitID(IChannelIdentifier, metaclass=ABCMeta):
         raise InterfaceMethodException
     # endregion
 
+    # region Pydantic Support
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source_type: Any, handler: Any) -> Any:
+        """
+        Lets pydantic models hold qubit-IDs: a field accepts a qubit-ID or its name and serializes to the name.
+        pydantic-core is imported here, so qce_circuit itself does not depend on pydantic.
+        :param source_type: Annotated type (this class or a subclass).
+        :param handler: Pydantic schema handler (unused).
+        :return: Core schema validating to an instance of source_type.
+        """
+        from pydantic_core import core_schema
+        return core_schema.no_info_plain_validator_function(
+            lambda value: _to_qubit_id(value, target=source_type),
+            serialization=core_schema.plain_serializer_function_ser_schema(lambda value: value.id),
+            json_schema_input_schema=core_schema.str_schema(),
+        )
+    # endregion
+
 
 class IFeedlineID(IChannelIdentifier, metaclass=ABCMeta):
     """
@@ -99,6 +118,26 @@ class IEdgeID(IChannelIdentifier, metaclass=ABCMeta):
     def get_connected_qubit_id(self, element: IQubitID) -> IQubitID:
         """:return: Qubit-ID, connected to the other side of this edge."""
         raise InterfaceMethodException
+    # endregion
+
+    # region Pydantic Support
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source_type: Any, handler: Any) -> Any:
+        """
+        Lets pydantic models hold edge-IDs: a field accepts an edge-ID or a pair of qubit-IDs (or names) and serializes
+        to the pair of qubit names, in the edge's own order. A field typed IEdgeID holds an (undirected) EdgeIDObj, also
+        when given a DirectedEdgeIDObj: the two hash differently, so mixing them would make equality order-dependent.
+        pydantic-core is imported here, so qce_circuit itself does not depend on pydantic.
+        :param source_type: Annotated type (this class or a subclass).
+        :param handler: Pydantic schema handler (unused).
+        :return: Core schema validating to an instance of source_type.
+        """
+        from pydantic_core import core_schema
+        return core_schema.no_info_plain_validator_function(
+            lambda value: _to_edge_id(value, target=source_type),
+            serialization=core_schema.plain_serializer_function_ser_schema(lambda value: [qubit_id.id for qubit_id in value.qubit_ids]),
+            json_schema_input_schema=core_schema.list_schema(core_schema.str_schema(), min_length=2, max_length=2),
+        )
     # endregion
 
 
@@ -364,3 +403,36 @@ class DirectedEdgeIDObj(EdgeIDObj, IEdgeID):
             qubit_id1=QubitIDObj(_id=qubit_id1),
         )
     # endregion
+
+
+def _to_qubit_id(value: Any, target: type) -> IQubitID:
+    """
+    :param value: Qubit-ID or qubit name.
+    :param target: Requested qubit-ID type; QubitIDObj stands in for an abstract one.
+    :return: Value as an instance of target.
+    :raises ValueError: When value is neither a qubit-ID nor a name.
+    """
+    if isinstance(value, target):
+        return value
+    concrete = QubitIDObj if inspect.isabstract(target) else target
+    if isinstance(value, IQubitID):
+        return concrete(value.id)
+    if isinstance(value, str):
+        return concrete(value)
+    raise ValueError(f"Expected a qubit-ID or qubit name, got {value!r}.")
+
+
+def _to_edge_id(value: Any, target: type) -> IEdgeID:
+    """
+    :param value: Edge-ID, or a pair of qubit-IDs or qubit names.
+    :param target: Requested edge-ID type; EdgeIDObj stands in for an abstract one.
+    :return: Value as an instance of target (as an EdgeIDObj exactly for an abstract target).
+    :raises ValueError: When value is neither an edge-ID nor a pair.
+    """
+    concrete = EdgeIDObj if inspect.isabstract(target) else target
+    if type(value) is concrete or (concrete is target and isinstance(value, target)):
+        return value
+    pair = value.qubit_ids if isinstance(value, IEdgeID) else value
+    if isinstance(pair, (list, tuple)) and len(pair) == 2:
+        return concrete(_to_qubit_id(pair[0], target=IQubitID), _to_qubit_id(pair[1], target=IQubitID))
+    raise ValueError(f"Expected an edge-ID or a pair of qubit-IDs, got {value!r}.")

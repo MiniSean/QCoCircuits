@@ -8,7 +8,7 @@ The package is organized into four main sections:
 1.  **Quantum Circuit Construction:** A declarative language for building quantum circuits, similar in style to popular packages like Qiskit and Quantify.
 2.  **Device Layout Framework:** A framework to describe arbitrary device layouts, with specific utilities for surface-code devices.
 3.  **Visualization Framework:** A powerful tool that translates the quantum circuit language into high-quality Matplotlib visualizations using draw-component factories and customizable style settings.
-4.  **Addon Functionality:** Includes supplementary features like circuit translation to Stim and OpenQL.
+4.  **Addon Functionality:** Includes supplementary features like circuit translation to Stim and OpenQL (OpenQL translation is deprecated and available via the optional `qcecircuits[openql]` extra on Python < 3.13).
 
 ## Examples
 

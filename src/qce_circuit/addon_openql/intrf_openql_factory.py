@@ -4,7 +4,7 @@
 from abc import ABC, abstractmethod, ABCMeta
 from dataclasses import dataclass, field
 from typing import Type, List, Dict, Union, Optional, TypeVar
-import openql as ql
+from qce_circuit.addon_openql._openql_compat import ql
 import uuid
 from qce_circuit.utilities.custom_exceptions import InterfaceMethodException
 from qce_circuit.utilities.intrf_factory_manager import IFactoryManager

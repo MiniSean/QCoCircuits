@@ -2,7 +2,7 @@
 # Module containing OpenQL operation factories for basic operations.
 # -------------------------------------------
 from typing import List
-import openql as ql
+from qce_circuit.addon_openql._openql_compat import ql
 from qce_circuit.addon_openql.intrf_openql_factory import (
     IOpenQLOperationFactory,
 )
