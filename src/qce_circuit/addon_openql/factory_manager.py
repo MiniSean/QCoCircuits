@@ -2,7 +2,7 @@
 # Module containing Singleton (default) openQL factory manager.
 # -------------------------------------------
 from typing import List, Type, Union, Optional
-import openql as ql
+from qce_circuit.addon_openql._openql_compat import ql
 from qce_circuit.utilities.singleton_base import SingletonABCMeta
 from qce_circuit.addon_openql.intrf_openql_factory import (
     IOpenQLCircuitFactory,

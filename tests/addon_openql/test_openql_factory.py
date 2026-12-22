@@ -1,5 +1,10 @@
+import importlib
+import importlib.util
+import sys
 import unittest
 from typing import List
+from unittest import mock
+import warnings
 from qce_circuit.language.declarative_circuit import DeclarativeCircuit
 from qce_circuit.structure.circuit_operations import (
     DispersiveMeasure,
@@ -10,9 +15,13 @@ from qce_circuit.structure.circuit_operations import (
     Rx90,
     CPhase,
 )
-from qce_circuit.addon_openql.factory_manager import to_openql
+
+_HAS_OPENQL = importlib.util.find_spec("openql") is not None
+if _HAS_OPENQL:
+    from qce_circuit.addon_openql.factory_manager import to_openql
 
 
+@unittest.skipUnless(_HAS_OPENQL, "Optional dependency 'qutechopenql' is not installed.")
 class OpenQLFactoryTestCase(unittest.TestCase):
 
     # region Setup
@@ -69,3 +78,31 @@ class OpenQLFactoryTestCase(unittest.TestCase):
         """Closes any left over processes after testing"""
         pass
     # endregion
+
+
+class OpenQLAddonDeprecationTestCase(unittest.TestCase):
+
+    def test_deprecation_warning_and_missing_extra_error(self):
+        """Verify addon_openql emits DeprecationWarning and gives an actionable ImportError when absent."""
+        if not _HAS_OPENQL:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                with self.assertRaises(ImportError) as ctx:
+                    importlib.import_module("qce_circuit.addon_openql")
+            self.assertIn("qcecircuits[openql]", str(ctx.exception))
+            self.assertTrue(any(issubclass(w.category, DeprecationWarning) for w in caught))
+        else:
+            from qce_circuit.addon_openql._openql_compat import import_openql
+
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                import_openql()
+            self.assertTrue(any(issubclass(w.category, DeprecationWarning) for w in caught))
+
+            with mock.patch.dict(sys.modules, {"openql": None}):
+                with warnings.catch_warnings(record=True) as caught_missing:
+                    warnings.simplefilter("always")
+                    with self.assertRaises(ImportError) as ctx:
+                        import_openql()
+            self.assertIn("qcecircuits[openql]", str(ctx.exception))
+            self.assertTrue(any(issubclass(w.category, DeprecationWarning) for w in caught_missing))

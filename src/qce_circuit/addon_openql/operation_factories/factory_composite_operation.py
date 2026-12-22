@@ -2,7 +2,7 @@
 # Module containing OpenQL operation factories for composite operations.
 # -------------------------------------------
 from typing import List
-import openql as ql
+from qce_circuit.addon_openql._openql_compat import ql
 from qce_circuit.addon_openql.intrf_openql_factory import IOpenQLOperationFactory
 from qce_circuit.addon_stim.operation_factories.factory_basic_operations import get_qubit_index
 from qce_circuit.structure.intrf_circuit_operation import ICircuitOperation
